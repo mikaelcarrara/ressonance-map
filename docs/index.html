@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa de Ressonância</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300;400&family=Outfit:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06080f;
+    --panel: rgba(8, 12, 24, 0.88);
+    --border: rgba(100, 140, 220, 0.12);
+    --border-hover: rgba(100, 140, 220, 0.3);
+    --text: #c8d4f0;
+    --text-dim: rgba(180, 200, 240, 0.4);
+    --text-muted: rgba(180, 200, 240, 0.22);
+    --accent: #7eb8f7;
+    --accent2: #a78bfa;
+    --accent3: #34d399;
+    --accent-warm: #f59e6b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+  }
+  .sidebar {
+    width: 300px;
+    min-width: 300px;
+    height: 100vh;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 26px 24px;
+    backdrop-filter: blur(20px);
+    position: relative;
+    z-index: 10;
+    overflow-y: auto;
+    gap: 0;
+  }
+  .sidebar::-webkit-scrollbar { width: 0; }
+  .logo-area { margin-bottom: 24px; animation: fadeUp 0.7s ease both; }
+  .logo-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px; font-weight: 300;
+    letter-spacing: 0.18em; color: var(--text-muted);
+    text-transform: uppercase; margin-bottom: 5px;
+  }
+  .logo-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px; font-weight: 300;
+    color: var(--text); letter-spacing: 0.04em; line-height: 1.2;
+  }
+  .logo-subtitle {
+    font-size: 11px; font-weight: 200;
+    color: var(--text-dim); margin-top: 5px;
+    line-height: 1.5; letter-spacing: 0.02em;
+  }
+  .divider { height: 1px; background: var(--border); margin: 18px 0; }
+  .weather-block { animation: fadeUp 0.7s 0.05s ease both; margin-bottom: 18px; }
+  .weather-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .weather-toggle {
+    display: inline-flex; gap: 4px;
+    border: 1px solid var(--border);
+    background: rgba(8, 12, 24, 0.6);
+    border-radius: 999px; padding: 3px;
+  }
+  .weather-chip {
+    border: 0; background: transparent;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 8px; letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 8px; border-radius: 999px;
+    cursor: pointer; transition: all 0.25s;
+  }
+  .weather-chip.active {
+    background: rgba(126, 184, 247, 0.12);
+    color: var(--accent);
+    box-shadow: 0 0 8px rgba(126, 184, 247, 0.15);
+  }
+  #weatherCanvas {
+    width: 100%; height: 48px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: rgba(6, 8, 15, 0.6);
+    display: block;
+  }
+  .weather-mini {
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 8px; letter-spacing: 0.08em;
+    color: var(--text-muted); text-transform: lowercase;
+  }
+  .input-area { animation: fadeUp 0.7s 0.1s ease both; }
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px; letter-spacing: 0.16em;
+    color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;
+  }
+  .thought-input {
+    width: 100%;
+    background: rgba(126, 184, 247, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 11px 13px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 17px; font-style: italic; font-weight: 300;
+    color: var(--text); outline: none;
+    transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+  }
+  .thought-input::placeholder { color: var(--text-muted); font-style: italic; }
+  .thought-input:focus {
+    border-color: rgba(126, 184, 247, 0.35);
+    background: rgba(126, 184, 247, 0.06);
+    box-shadow: 0 0 20px rgba(126, 184, 247, 0.07);
+  }
+  .send-btn {
+    margin-top: 8px; width: 100%; padding: 10px;
+    background: rgba(126, 184, 247, 0.08);
+    border: 1px solid rgba(126, 184, 247, 0.18);
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px; letter-spacing: 0.14em;
+    color: var(--accent); text-transform: uppercase;
+    cursor: pointer; transition: all 0.25s;
+  }
+  .send-btn:hover {
+    background: rgba(126, 184, 247, 0.15);
+    border-color: rgba(126, 184, 247, 0.35);
+    box-shadow: 0 0 16px rgba(126, 184, 247, 0.1);
+  }
+  .stats-section { animation: fadeUp 0.7s 0.15s ease both; }
+  .stat-block { margin-bottom: 18px; }
+  .stat-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px; font-weight: 300;
+    color: var(--accent); letter-spacing: -0.02em; line-height: 1;
+  }
+  .stat-value.tone {
+    font-size: 14px; font-style: italic;
+    color: var(--text); font-family: 'Cormorant Garamond', serif;
+  }
+  .themes-list { display: flex; flex-direction: column; gap: 5px; }
+  .theme-item {
+    font-size: 12px; font-weight: 300; color: var(--text-dim);
+    display: flex; align-items: center; gap: 8px; transition: color 0.2s;
+  }
+  .theme-item:hover { color: var(--text); }
+  .theme-dot {
+    width: 4px; height: 4px; border-radius: 50%;
+    background: var(--accent); opacity: 0.5; flex-shrink: 0;
+  }
+  .weather-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .weather-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 8px; letter-spacing: 0.1em;
+    padding: 3px 7px; border: 1px solid var(--border);
+    border-radius: 2px; color: var(--text-muted); text-transform: uppercase;
+  }
+  .resonance-msg {
+    margin-top: auto; padding: 14px;
+    border: 1px solid rgba(126, 184, 247, 0.13);
+    border-radius: 4px; background: rgba(126, 184, 247, 0.03);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px; font-style: italic; font-weight: 300;
+    color: rgba(180, 210, 250, 0.65);
+    text-align: center; line-height: 1.6;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+  .viz-section { margin-top: 22px; animation: fadeUp 0.7s 0.25s ease both; }
+  .viz-btn {
+    display: block; width: 100%;
+    padding: 9px 13px; margin-bottom: 5px;
+    background: transparent; border: 1px solid var(--border);
+    border-radius: 3px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px; letter-spacing: 0.11em;
+    color: var(--text-muted); text-transform: uppercase;
+    cursor: pointer; text-align: left; transition: all 0.25s;
+  }
+  .viz-btn:hover { border-color: var(--border-hover); color: var(--text-dim); }
+  .viz-btn.active {
+    border-color: rgba(126, 184, 247, 0.28);
+    color: var(--accent);
+    background: rgba(126, 184, 247, 0.05);
+  }
+  .main { flex: 1; position: relative; overflow: hidden; }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .constellation-panel {
+    position: absolute; top: 24px; left: 24px;
+    background: rgba(6, 8, 15, 0.75);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 18px 20px; backdrop-filter: blur(16px);
+    min-width: 230px; pointer-events: none;
+    animation: fadeUp 0.5s ease both;
+  }
+  .cp-label {
+    font-family: 'DM Mono', monospace; font-size: 8px;
+    letter-spacing: 0.2em; color: var(--text-muted);
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .cp-thought {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px; font-style: italic; font-weight: 300;
+    color: var(--text); margin-bottom: 14px; letter-spacing: 0.03em;
+  }
+  .cp-nodes { display: flex; flex-direction: column; gap: 7px; }
+  .cp-node {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 11px; font-weight: 300; color: var(--text-dim);
+  }
+  .cp-node-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .cp-pct { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent); margin-right: 2px; }
+  .tooltip {
+    position: absolute; padding: 8px 10px; border-radius: 4px;
+    border: 1px solid var(--border); background: rgba(6, 8, 15, 0.9);
+    color: var(--text); font-size: 12px; font-weight: 300;
+    max-width: 280px; line-height: 1.45;
+    pointer-events: none; opacity: 0; transform: translateY(5px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    font-family: 'Cormorant Garamond', serif; font-style: italic;
+  }
+  .tooltip.show { opacity: 1; transform: translateY(0); }
+  .mode-label {
+    position: absolute; bottom: 24px; right: 24px;
+    font-family: 'DM Mono', monospace; font-size: 9px;
+    letter-spacing: 0.18em; color: var(--text-muted);
+    text-transform: uppercase; pointer-events: none;
+  }
+  .toast {
+    position: absolute; left: 24px; bottom: 24px;
+    padding: 9px 12px; border-radius: 4px;
+    border: 1px solid var(--border); background: rgba(6,8,15,0.85);
+    font-family: 'DM Mono', monospace;
+    font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-dim); opacity: 0; transform: translateY(8px);
+    transition: opacity 0.4s ease, transform 0.4s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .loading {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(6,8,15,0.72); backdrop-filter: blur(3px);
+    color: var(--text); font-family: 'Cormorant Garamond', serif;
+    font-size: 22px; letter-spacing: 0.06em;
+    z-index: 20;
+  }
+  .hidden { display: none; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="logo-area">
+    <div class="logo-label">Empathic AI Interface</div>
+    <div class="logo-title">Mapa de<br>Ressonância</div>
+    <div class="logo-subtitle">Exploração contemplativa da<br>ressonância coletiva do pensamento.</div>
+  </div>
+  <div class="weather-block">
+    <div class="weather-head">
+      <div class="stat-label" style="margin-bottom:0">Thought Weather</div>
+      <div class="weather-toggle">
+        <button class="weather-chip active" id="twDist">Dist.</button>
+        <button class="weather-chip" id="twReal">Real</button>
+      </div>
+    </div>
+    <canvas id="weatherCanvas"></canvas>
+    <div class="weather-mini" id="weatherMini">medo • raiva • impotência</div>
+  </div>
+  <div class="divider"></div>
+  <div class="input-area" style="margin-bottom:18px">
+    <div class="stat-label">Seu pensamento</div>
+    <input class="thought-input" id="thoughtInput" type="text" placeholder="o que está em sua mente?" value="war" />
+    <button class="send-btn" id="sendBtn">Mapear ressonância</button>
+  </div>
+  <div class="divider"></div>
+  <div class="stats-section">
+    <div class="stat-block">
+      <div class="stat-label">Mentes ressonando agora</div>
+      <div class="stat-value" id="mindCount">27</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Temas mais próximos</div>
+      <div class="themes-list" id="themesList">
+        <div class="theme-item"><span class="theme-dot"></span>perda e luto</div>
+        <div class="theme-item"><span class="theme-dot"></span>sobrevivência humana</div>
+        <div class="theme-item"><span class="theme-dot"></span>poder e violência</div>
+      </div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Tom emocional coletivo</div>
+      <div class="stat-value tone" id="emotionalTone">angústia coletiva</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-label">Thought weather</div>
+      <div class="weather-tags" id="weatherTags">
+        <span class="weather-tag">medo</span>
+        <span class="weather-tag">raiva</span>
+        <span class="weather-tag">impotência</span>
+      </div>
+    </div>
+  </div>
+  <div class="viz-section">
+    <div class="stat-label" style="margin-bottom:10px">Modo de visualização</div>
+    <button class="viz-btn active" data-mode="constellation">01 — Constellation Map</button>
+    <button class="viz-btn" data-mode="waves">02 — Resonance Wave Field</button>
+    <button class="viz-btn" data-mode="topography">03 — Topographic Consciousness</button>
+  </div>
+  <div class="resonance-msg">Você não está<br>pensando isso sozinho.</div>
+</aside>
+<main class="main" id="stage">
+  <canvas id="scene"></canvas>
+  <div class="constellation-panel" id="infoPanel">
+    <div class="cp-label">Constellation Resonance</div>
+    <div class="cp-thought" id="cpThought">war</div>
+    <div class="cp-nodes" id="cpNodes"></div>
+    <div class="divider"></div>
+    <div class="legend-footer">
+      <div class="legend-footer-item">
+        <div class="legend-dot" style="background:#fff;box-shadow:0 0 5px rgba(255,255,255,0.5)"></div>
+        <span>seu pensamento</span>
+      </div>
+      <div class="legend-footer-item">
+        <svg width="36" height="8" viewBox="0 0 36 8" style="flex-shrink:0">
+          <line x1="0" y1="4" x2="36" y2="4" stroke="rgba(159,196,255,0.45)" stroke-width="1.5"/>
+        </svg>
+        <span>espessura = % ressonância</span>
+      </div>
+    </div>
+  </div>
+  <div class="frag-feed" id="fragFeed"></div>
+  <div class="tooltip" id="tooltip"></div>
+  <div class="toast" id="toast"></div>
+  <div class="mode-label" id="modeLabel">01 · Constellation Map</div>
+  <div id="loading" class="loading hidden">ressonando…</div>
+</main>
+<script>
+const canvas  = document.getElementById('scene');
+const ctx     = canvas.getContext('2d');
+const stage   = document.getElementById('stage');
+const tooltip = document.getElementById('tooltip');
+const toast   = document.getElementById('toast');
+const loadingEl = document.getElementById('loading');
+const wCanvas = document.getElementById('weatherCanvas');
+const wctx    = wCanvas.getContext('2d');
+const API_URL = 'https://mapa-ressonancia-api.onrender.com';
+const thoughtDB = {
+  war: {
+    count: 27, tone: 'angústia coletiva',
+    themes: ['perda e luto','sobrevivência humana','poder e violência'],
+    tags: ['medo','raiva','impotência'],
+    nodes: [
+      { id:'A', similarity:88, color:'#7eb8f7', emotion:'luto',          frag:'Penso nas famílias que nunca mais se reunirão.',              angle:0.2,  radius:180, speed:0.0006  },
+      { id:'B', similarity:76, color:'#a78bfa', emotion:'medo',          frag:'Nada parece estar fora do alcance da violência.',             angle:2.1,  radius:245, speed:0.00045 },
+      { id:'C', similarity:64, color:'#f59e6b', emotion:'raiva',         frag:'Como o mundo ainda tolera isso?',                            angle:4.0,  radius:210, speed:0.0005  },
+      { id:'D', similarity:55, color:'#34d399', emotion:'impotência',    frag:'Quero agir mas não sei como.',                               angle:5.4,  radius:290, speed:0.0004  },
+      { id:'E', similarity:48, color:'#f472b6', emotion:'questionamento',frag:'O que nos torna capazes de tamanho horror?',                 angle:3.3,  radius:320, speed:0.00035 },
+    ]
+  }
+};
+async function getThought(input) {
+  try {
+    const res = await fetch(`${API_URL}/resonate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: input })
+    });
+    return await res.json();
+  } catch(e) {
+    const key = input.trim().toLowerCase();
+    return thoughtDB[key] || thoughtDB['war'];
+  }
+}
+let mode = 'constellation';
+let W = 0, H = 0, time = 0;
+let currentNodes = [];
+let nodePositions = [];
+let currentThought = 'war';
+const micro = { active: false, phase: 'idle', start: 0, displayCount: 27, targetCount: 27 };
+const particles = Array.from({ length: 160 }, () => ({
+  x: Math.random(), y: Math.random(), size: Math.random() * 1.8 + 0.3, drift: Math.random() * 0.00007 + 0.00002, glow: Math.random() * 0.6 + 0.2,
+}));
+const weatherState = { mode: 'dist' };
+let wt = 0;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = stage.clientWidth;
+  H = stage.clientHeight;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function resizeWeather() {
+  const dpr = window.devicePixelRatio || 1;
+  const b = wCanvas.getBoundingClientRect();
+  wCanvas.width  = b.width  * dpr;
+  wCanvas.height = b.height * dpr;
+  wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+async function loadThought(input) {
+  const data = await getThought(input);
+  currentThought = input;
+  currentNodes   = data.nodes.map(n => ({ ...n }));
+  document.getElementById('mindCount').textContent   = data.count;
+  document.getElementById('emotionalTone').textContent = data.tone;
+  document.getElementById('cpThought').textContent   = input;
+  document.getElementById('themesList').innerHTML = data.themes.map(t => `<div class="theme-item"><span class="theme-dot"></span>${t}</div>`).join('');
+  document.getElementById('weatherTags').innerHTML = data.tags.map(t => `<span class="weather-tag">${t}</span>`).join('');
+  document.getElementById('weatherMini').textContent = data.tags.join(' • ');
+  document.getElementById('cpNodes').innerHTML = currentNodes.map((n, i) =>
+    `<div class="cp-node">
+       <div class="cp-node-dot" style="background:${n.color};box-shadow:0 0 5px ${n.color}88"></div>
+       <span><span class="cp-pct">${n.similarity}%</span> ${data.themes[i] || n.emotion} · ${n.emotion}</span>
+     </div>`
+  ).join('');
+  micro.targetCount = data.count;
+  currentNodes.forEach(n => { n.trail = []; n.heartbeat = Math.random() * Math.PI * 2; });
+}
+function showToast(msg, hold = 1400) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), hold);
+}
+document.getElementById('sendBtn').addEventListener('click', () => submit());
+document.getElementById('thoughtInput').addEventListener('keydown', e => { if (e.key==='Enter') submit(); });
+async function submit() {
+  const val = document.getElementById('thoughtInput').value.trim() || 'silêncio';
+  loadingEl.classList.remove('hidden');
+  await loadThought(val);
+  loadingEl.classList.add('hidden');
+  mode = 'constellation';
+  document.querySelectorAll('.viz-btn').forEach(b => b.classList.toggle('active', b.dataset.mode==='constellation'));
+  document.getElementById('modeLabel').textContent = '01 · Constellation Map';
+  document.getElementById('infoPanel').style.display = '';
+  micro.active = true;
+  micro.phase  = 'birth';
+  micro.start  = performance.now();
+  micro.displayCount = 0;
+  document.getElementById('mindCount').textContent = '0';
+  showToast('Escutando o campo…');
+}
+window.addEventListener('resize', () => { resize(); resizeWeather(); });
+window.addEventListener('load', async () => {
+  resize();
+  resizeWeather();
+  loadingEl.classList.remove('hidden');
+  await loadThought('war');
+  loadingEl.classList.add('hidden');
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: mapa-ressonancia-api
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: cd mapa-ressonancia/backend && uvicorn main:app --host 0.0.0.0 --port $PORT
+    disk:
+      name: chroma-data
+      mountPath: /app/mapa-ressonancia/backend/chroma_db
+      sizeGB: 1
+    envVars:
+      - key: SENTENCE_TRANSFORMERS_HOME
+        value: /app/mapa-ressonancia/backend/chroma_db/models
