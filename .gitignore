@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual envs
+.venv/
+venv/
+env/
+mapa-ressonancia/backend/.venv/
+
+# OS / misc
+.DS_Store
+Thumbs.db
+
+# Local data stores
+mapa-ressonancia/backend/chroma_db/
+
+# IDE
+.vscode/
+.idea/
+
